@@ -33,7 +33,7 @@ Then in your `sbxenv.yaml`:
 ```yaml
 kits:
   # Replace 'v1.0.0' with the latest Git tag
-  - source: "git+https://github.com/FooBarWidget/docker-sandbox-jsdev-mixin-kit.git#ref=v1.0.1"
+  - source: "git+https://github.com/FooBarWidget/docker-sandbox-jsdev-mixin-kit.git#ref=v1.0.0"
     args:
       min_release_age_days: "12" # default: "7"
 ```
