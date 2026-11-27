@@ -43,10 +43,7 @@ capabilities:
           command: |
             set -exo pipefail
 
-            export PATH="$HOME/.bun/bin:$PATH"
-
-            # Avoid running commands in project directory, where package.json can affect outcome
-            cd ~
+            echo '. /usr/local/share/jsdev-mixin-kit/bashrc.sh' | sudo tee -a /etc/bash.bashrc > /dev/null
 
             sudo apt update -y
             sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs-26 npm node-corepack bun
