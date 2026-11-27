@@ -1,0 +1,70 @@
+# syntax=docker/sandbox-kit:3
+
+schemaVersion: "3"
+kind: mixin
+
+displayName: JavaScript development
+description: JavaScript development
+
+args:
+  min_release_age_days:
+    default: "7"
+    pattern: '^[0-9]+$'
+
+provides:
+  - "node@0"
+  - "corepack@0"
+  - "npm@0"
+  - "yarn@0"
+  - "pnpm@0"
+  - "bun@0"
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    config:
+      install:
+        allow:
+          - hosts:
+              - deb.debian.org:443
+            methods:
+              - GET
+          - hosts:
+              - dhi.io:443
+            methods:
+              - GET
+            paths:
+              - "/deb/**"
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - description: Install JavaScript development mixin
+          user: agent # when omitted, commands run as root
+          command: |
+            set -exo pipefail
+
+            export PATH="$HOME/.bun/bin:$PATH"
+
+            # Avoid running commands in project directory, where package.json can affect outcome
+            cd ~
+
+            sudo apt update -y
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs-26 npm node-corepack bun
+            sudo corepack enable
+
+            GLOBAL_NPM_CONFIG_PATH="$(npm config get globalconfig)"
+            sudo mkdir -p "$(dirname "$GLOBAL_NPM_CONFIG_PATH")"
+            echo "min-release-age=${{ kit.args.min_release_age_days }}" | sudo tee -a "$GLOBAL_NPM_CONFIG_PATH" > /dev/null
+            # The global npmrc is not always respected, e.g. `opencode plugin install` doesn't pick it up:
+            # https://github.com/anomalyco/opencode/issues/21079
+            # So we need a ~/.npmrc too.
+            echo "min-release-age=${{ kit.args.min_release_age_days }}" >> ~/.npmrc
+
+            MIN_RELEASE_AGE_MINUTES=$(( ${{ kit.args.min_release_age_days }} * 24 * 60 ))
+            MIN_RELEASE_AGE_SECONDS=$(( ${{ kit.args.min_release_age_days }} * 24 * 60 * 60 ))
+            mkdir -p ~/.config/pnpm
+
+            echo "npmMinimalAgeGate: ${{ kit.args.min_release_age_days }}d" >> ~/.yarnrc.yml
+            echo "minimumReleaseAge: $MIN_RELEASE_AGE_MINUTES # ${{ kit.args.min_release_age_days }}d" >> ~/.config/pnpm/config.yaml ~/.config/pnpm/config.yaml
+            echo "[install]" > ~/.bunfig.toml
+            echo "minimumReleaseAge = $MIN_RELEASE_AGE_SECONDS # ${{ kit.args.min_release_age_days }}d" >> ~/.bunfig.toml
