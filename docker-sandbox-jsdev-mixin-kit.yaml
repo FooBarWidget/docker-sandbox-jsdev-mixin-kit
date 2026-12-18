@@ -12,6 +12,7 @@ args:
     pattern: '^[0-9]+$'
 
 provides:
+  - "jsdev@1"
   - "node@0"
   - "corepack@0"
   - "npm@0"
